@@ -1,0 +1,154 @@
+//Tabla users (Autenticación y Roles)
+
+CREATE TABLE users (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('administrador', 'docente', 'secretaria', 'representante') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+//Tabla estudiantes (Gestión Estudiantes)
+
+CREATE TABLE estudiantes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    fecha_nacimiento DATE NOT NULL,
+    alergias TEXT NULL,
+    antecedentes_medicos TEXT NULL,
+    grupo_id INT,
+    FOREIGN KEY (grupo_id) REFERENCES grupos(id)
+);
+
+//3. Tabla padres (Gestión Representantes)
+
+CREATE TABLE padres (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    telefono VARCHAR(20) NOT NULL,
+    email VARCHAR(100) NULL,
+    direccion TEXT NULL,
+    user_id INT UNIQUE, -- Relación 1:1 con users (ROL: representante)
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+//Tabla puente estudiante_padre (Relación N:N entre estudiantes y padres):
+
+CREATE TABLE estudiante_padre (
+    estudiante_id INT,
+    padre_id INT,
+    parentezco ENUM('madre', 'padre', 'tutor') NOT NULL,
+    PRIMARY KEY (estudiante_id, padre_id),
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id),
+    FOREIGN KEY (padre_id) REFERENCES padres(id)
+);
+
+//Tabla profesores (Gestión Docentes)
+
+CREATE TABLE profesores (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    especialidad VARCHAR(100) NULL,
+    user_id INT UNIQUE, -- Relación 1:1 con users (ROL: docente)
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+//Tabla grupos (Niveles/Secciones Preescolar)
+
+CREATE TABLE grupos (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(50) NOT NULL, -- Ej: "Maternal A"
+    nivel ENUM('maternal', 'prekinder', 'kinder') NOT NULL,
+    profesor_id INT, -- Tutor asignado
+    FOREIGN KEY (profesor_id) REFERENCES profesores(id)
+);
+
+//Tabla asistencias (Gestión Académica)
+
+CREATE TABLE asistencias (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    fecha DATE NOT NULL,
+    estado ENUM('presente', 'ausente', 'justificado') NOT NULL,
+    estudiante_id INT,
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id)
+);
+
+//Tabla actividades (Gestión Académica)
+
+CREATE TABLE actividades (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL, -- Ej: "Motricidad fina"
+    area ENUM('motricidad', 'lenguaje', 'social', 'arte') NOT NULL,
+    fecha DATE NOT NULL,
+    grupo_id INT,
+    FOREIGN KEY (grupo_id) REFERENCES grupos(id)
+);
+
+//Tabla evaluaciones (Calificaciones Cualitativas)
+
+CREATE TABLE evaluaciones (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    actividad_id INT,
+    estudiante_id INT,
+    resultado ENUM('logrado', 'en_progreso', 'requiere_apoyo') NOT NULL,
+    observacion TEXT NULL,
+    FOREIGN KEY (actividad_id) REFERENCES actividades(id),
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id)
+);
+
+//Tabla pagos (Gestión Administrativa)
+
+CREATE TABLE pagos (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    estudiante_id INT,
+    monto DECIMAL(10,2) NOT NULL,
+    concepto ENUM('inscripcion', 'mensualidad', 'actividad') NOT NULL,
+    fecha DATE NOT NULL,
+    metodo_pago ENUM('efectivo', 'transferencia', 'tarjeta') NOT NULL,
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id)
+);
+
+
+
+** //Diagrama Relacional Simplificado// **
+
+erDiagram
+    users ||--o{ padres : "1:1 (rol=representante)"
+    users ||--o{ profesores : "1:1 (rol=docente)"
+    estudiantes }o--|| grupos : "pertenece a"
+    estudiantes }o--o{ padres : "N:M (parentezco)"
+    profesores ||--o{ grupos : "tutor"
+    estudiantes ||--o{ asistencias : "1:N"
+    actividades }o--|| grupos : "1:N"
+    estudiantes }o--o{ evaluaciones : "N:M"
+    actividades ||--o{ evaluaciones : "1:N"
+    estudiantes ||--o{ pagos : "1:N"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

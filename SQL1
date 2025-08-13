@@ -1,0 +1,177 @@
+-- Tablas principales
+CREATE TABLE roles (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(20) NOT NULL UNIQUE, -- Administrador, Docente, Secretaría, Representante
+    descripcion TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE usuarios (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    rol_id INT NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    remember_token VARCHAR(100),
+    activo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (rol_id) REFERENCES roles(id)
+);
+
+CREATE TABLE personas (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    usuario_id INT UNIQUE,
+    cedula VARCHAR(20) UNIQUE,
+    nombres VARCHAR(100) NOT NULL,
+    apellidos VARCHAR(100) NOT NULL,
+    fecha_nacimiento DATE,
+    genero ENUM('M', 'F', 'Otro'),
+    direccion TEXT,
+    telefono_principal VARCHAR(20),
+    telefono_secundario VARCHAR(20),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+);
+
+-- Tablas de estudiantes
+CREATE TABLE niveles (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(50) NOT NULL UNIQUE, -- Maternal, Prekinder, Kinder
+    descripcion TEXT,
+    orden INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE secciones (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nivel_id INT NOT NULL,
+    nombre VARCHAR(50) NOT NULL,
+    capacidad INT NOT NULL,
+    docente_id INT,
+    periodo_activo_id INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (nivel_id) REFERENCES niveles(id),
+    FOREIGN KEY (docente_id) REFERENCES personas(id)
+);
+
+CREATE TABLE estudiantes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    persona_id INT NOT NULL UNIQUE,
+    fecha_ingreso DATE NOT NULL,
+    alergias TEXT,
+    condiciones_medicas TEXT,
+    medicamentos TEXT,
+    observaciones_salud TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (persona_id) REFERENCES personas(id)
+);
+
+CREATE TABLE representantes (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    persona_id INT NOT NULL UNIQUE,
+    ocupacion VARCHAR(100),
+    lugar_trabajo VARCHAR(100),
+    telefono_trabajo VARCHAR(20),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (persona_id) REFERENCES personas(id)
+);
+
+CREATE TABLE estudiante_representante (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    estudiante_id INT NOT NULL,
+    representante_id INT NOT NULL,
+    tipo_relacion ENUM('Padre', 'Madre', 'Tutor', 'Otro') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id),
+    FOREIGN KEY (representante_id) REFERENCES representantes(id),
+    UNIQUE KEY (estudiante_id, representante_id, tipo_relacion)
+);
+
+-- Tablas académicas
+CREATE TABLE periodos (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(50) NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NOT NULL,
+    activo BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE areas_desarrollo (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    descripcion TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE evaluaciones (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    estudiante_id INT NOT NULL,
+    seccion_id INT NOT NULL,
+    periodo_id INT NOT NULL,
+    area_id INT NOT NULL,
+    calificacion ENUM('En progreso', 'Satisfactorio', 'Requiere apoyo') NOT NULL,
+    observaciones TEXT,
+    fecha_evaluacion DATE NOT NULL,
+    docente_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id),
+    FOREIGN KEY (seccion_id) REFERENCES secciones(id),
+    FOREIGN KEY (periodo_id) REFERENCES periodos(id),
+    FOREIGN KEY (area_id) REFERENCES areas_desarrollo(id),
+    FOREIGN KEY (docente_id) REFERENCES personas(id)
+);
+
+-- Tablas administrativas
+CREATE TABLE conceptos_pago (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT,
+    monto DECIMAL(10,2) NOT NULL,
+    periodicidad ENUM('Unico', 'Mensual', 'Anual') NOT NULL,
+    activo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE pagos (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    estudiante_id INT NOT NULL,
+    concepto_id INT NOT NULL,
+    monto DECIMAL(10,2) NOT NULL,
+    fecha_pago DATE NOT NULL,
+    metodo_pago ENUM('Efectivo', 'Transferencia', 'Tarjeta', 'Otro') NOT NULL,
+    referencia VARCHAR(100),
+    estado ENUM('Pendiente', 'Completado', 'Cancelado') NOT NULL,
+    observaciones TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id),
+    FOREIGN KEY (concepto_id) REFERENCES conceptos_pago(id)
+);
+
+CREATE TABLE matriculas (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    estudiante_id INT NOT NULL,
+    seccion_id INT NOT NULL,
+    periodo_id INT NOT NULL,
+    fecha_matricula DATE NOT NULL,
+    estado ENUM('Activo', 'Retirado', 'Graduado') NOT NULL,
+    observaciones TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (estudiante_id) REFERENCES estudiantes(id),
+    FOREIGN KEY (seccion_id) REFERENCES secciones(id),
+    FOREIGN KEY (periodo_id) REFERENCES periodos(id),
+    UNIQUE KEY (estudiante_id, periodo_id)
+);
